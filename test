@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lab Anotasi — Client Communication Playbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Mulish:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0D0F14;
+  --surface: #13161E;
+  --surface2: #1A1E2A;
+  --surface3: #21263A;
+  --border: #2A2F42;
+  --border2: #353B52;
+  --text: #E8EAF0;
+  --text-muted: #7A8099;
+  --text-faint: #454D66;
+
+  --green: #2ECC8A;
+  --green-bg: rgba(46,204,138,0.1);
+  --green-border: rgba(46,204,138,0.25);
+
+  --yellow: #F5C842;
+  --yellow-bg: rgba(245,200,66,0.1);
+  --yellow-border: rgba(245,200,66,0.25);
+
+  --red: #F05D5D;
+  --red-bg: rgba(240,93,93,0.1);
+  --red-border: rgba(240,93,93,0.25);
+
+  --blue: #5B8EF0;
+  --blue-bg: rgba(91,142,240,0.1);
+  --blue-border: rgba(91,142,240,0.25);
+
+  --purple: #9B6EF5;
+  --purple-bg: rgba(155,110,245,0.1);
+  --purple-border: rgba(155,110,245,0.25);
+
+  --orange: #F0894A;
+  --orange-bg: rgba(240,137,74,0.1);
+  --orange-border: rgba(240,137,74,0.25);
+
+  --sidebar-w: 280px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Mulish', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(13,15,20,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  height: 54px;
+  display: flex; align-items: center;
+  padding: 0 1.5rem;
+  gap: 1.5rem;
+}
+.topbar-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+.topbar-logo span { color: var(--green); }
+.topbar-divider {
+  width: 1px; height: 20px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.topbar-subtitle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+.legend-dot {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* ─── LAYOUT ─── */
+.layout {
+  display: flex;
+  padding-top: 54px;
+  min-height: 100vh;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  position: fixed;
+  top: 54px; left: 0; bottom: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 1.25rem 0;
+  z-index: 100;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.sidebar-section {
+  padding: 0 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.sidebar-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 0.6rem;
+  padding-left: 0.25rem;
+}
+.filter-btn {
+  display: flex; align-items: center; gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Mulish', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+  margin-bottom: 1px;
+}
+.filter-btn:hover { background: var(--surface2); color: var(--text); }
+.filter-btn.active { background: var(--surface3); color: var(--text); }
+.filter-btn .filter-icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+.filter-count {
+  margin-left: auto;
+  background: var(--surface3);
+  color: var(--text-faint);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+.filter-btn.active .filter-count {
+  background: var(--border2);
+  color: var(--text-muted);
+}
+
+/* risk filter */
+.risk-filter {
+  display: flex; gap: 0.4rem; flex-wrap: wrap;
+}
+.risk-btn {
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  font-family: 'Mulish', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: var(--text-muted);
+}
+.risk-btn:hover, .risk-btn.active { border-color: transparent; }
+.risk-btn[data-risk="all"].active { background: var(--surface3); color: var(--text); border-color: var(--border2); }
+.risk-btn[data-risk="low"].active { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+.risk-btn[data-risk="medium"].active { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
+.risk-btn[data-risk="high"].active { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+/* ─── MAIN ─── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  padding: 2rem;
+  max-width: 100%;
+}
+
+/* search + stats row */
+.main-header {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+.search-box {
+  flex: 1; min-width: 200px;
+  position: relative;
+}
+.search-box input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem 0.6rem 2.25rem;
+  color: var(--text);
+  font-family: 'Mulish', sans-serif;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-box input:focus { border-color: var(--border2); }
+.search-box input::placeholder { color: var(--text-faint); }
+.search-icon {
+  position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%);
+  color: var(--text-faint); font-size: 0.85rem; pointer-events: none;
+}
+.result-count {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ─── PERSONA GRID ─── */
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.25rem;
+}
+
+.persona-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  cursor: pointer;
+}
+.persona-card:hover {
+  border-color: var(--border2);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  transform: translateY(-2px);
+}
+.persona-card.expanded {
+  grid-column: 1 / -1;
+}
+
+.card-header {
+  padding: 1.25rem 1.25rem 1rem;
+  display: flex; align-items: flex-start; gap: 1rem;
+}
+.persona-avatar {
+  width: 42px; height: 42px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.card-header-text { flex: 1; min-width: 0; }
+.persona-name {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 2px;
+}
+.persona-role {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.risk-badge {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 3px;
+}
+.risk-low { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.risk-medium { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+.risk-high { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+.card-tags {
+  display: flex; flex-wrap: wrap; gap: 0.35rem;
+  padding: 0 1.25rem 1rem;
+}
+.tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.tag-service { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue); }
+
+.card-summary {
+  padding: 0 1.25rem 1.25rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.card-expand-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%;
+  padding: 0.75rem 1.25rem;
+  background: var(--surface2);
+  border: none;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: 'Mulish', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.card-expand-btn:hover { background: var(--surface3); color: var(--text); }
+.expand-arrow { transition: transform 0.25s; }
+.persona-card.expanded .expand-arrow { transform: rotate(180deg); }
+
+/* ─── EXPANDED CONTENT ─── */
+.card-detail {
+  display: none;
+  border-top: 1px solid var(--border);
+}
+.persona-card.expanded .card-detail { display: block; }
+
+.detail-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.detail-tab {
+  padding: 0.65rem 1.25rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Mulish', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.detail-tab:hover { color: var(--text); }
+.detail-tab.active { color: var(--text); border-bottom-color: var(--green); }
+
+.detail-panel { display: none; padding: 1.5rem; }
+.detail-panel.active { display: block; }
+
+/* requests list */
+.requests-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.request-item {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.request-item::before {
+  content: '"';
+  font-family: 'Syne', sans-serif;
+  font-size: 1.4rem;
+  color: var(--text-faint);
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: -2px;
+}
+
+/* motives */
+.motives-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+.motive-card {
+  padding: 1rem;
+  border-radius: 6px;
+  border: 1px solid;
+}
+.motive-card.stated { background: var(--blue-bg); border-color: var(--blue-border); }
+.motive-card.hidden { background: var(--orange-bg); border-color: var(--orange-border); }
+.motive-card.fear { background: var(--red-bg); border-color: var(--red-border); }
+.motive-card.opportunity { background: var(--green-bg); border-color: var(--green-border); }
+.motive-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+.motive-card.stated .motive-label { color: var(--blue); }
+.motive-card.hidden .motive-label { color: var(--orange); }
+.motive-card.fear .motive-label { color: var(--red); }
+.motive-card.opportunity .motive-label { color: var(--green); }
+.motive-text { font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; }
+
+/* responses */
+.response-section { margin-bottom: 1.5rem; }
+.response-section:last-child { margin-bottom: 0; }
+.response-section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 0.6rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.response-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.response-steps { display: flex; flex-direction: column; gap: 0.5rem; }
+.response-step {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+.step-num-badge {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.step-content {}
+.step-action {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+}
+.step-script {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-style: italic;
+}
+
+.avoid-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.avoid-item {
+  display: flex; align-items: flex-start; gap: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  border-radius: 5px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.avoid-item::before { content: '✕'; color: var(--red); font-size: 0.75rem; flex-shrink: 0; margin-top: 2px; }
+
+.nav-tip {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+  margin-bottom: 1rem;
+}
+.nav-tip strong { color: var(--text); font-weight: 600; }
+.nav-steps { display: flex; flex-direction: column; gap: 0.75rem; }
+.nav-step {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface2);
+  border-radius: 6px;
+  border-left: 3px solid var(--border2);
+  transition: border-color 0.15s;
+}
+.nav-step:hover { border-left-color: var(--green); }
+.nav-step-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-faint);
+  flex-shrink: 0;
+  width: 18px;
+  margin-top: 1px;
+}
+.nav-step-text { font-size: 0.83rem; color: var(--text-muted); line-height: 1.55; }
+.nav-step-text strong { color: var(--text); }
+
+/* empty state */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-faint);
+}
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+.empty-state p { font-size: 0.9rem; }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.persona-card { animation: fadeIn 0.3s ease both; }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width: 768px) {
+  .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 1rem; }
+  .persona-grid { grid-template-columns: 1fr; }
+  .topbar-subtitle { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">Lab<span>Anotasi</span></div>
+  <div class="topbar-divider"></div>
+  <div class="topbar-subtitle">Client Communication Playbook</div>
+  <div class="topbar-right">
+    <div class="legend-dot"><div class="dot" style="background:var(--green)"></div>Risiko Rendah</div>
+    <div class="legend-dot"><div class="dot" style="background:var(--yellow)"></div>Sedang</div>
+    <div class="legend-dot"><div class="dot" style="background:var(--red)"></div>Tinggi</div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Semua Persona</div>
+      <button class="filter-btn active" data-filter="all" onclick="filterBy('all', this)">
+        <span class="filter-icon">🧩</span> Semua Klien
+        <span class="filter-count" id="count-all">13</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Filter Layanan</div>
+      <button class="filter-btn" data-filter="branding" onclick="filterBy('branding', this)">
+        <span class="filter-icon">🎨</span> Branding
+        <span class="filter-count">3</span>
+      </button>
+      <button class="filter-btn" data-filter="ux-research" onclick="filterBy('ux-research', this)">
+        <span class="filter-icon">🔍</span> UX Research
+        <span class="filter-count">2</span>
+      </button>
+      <button class="filter-btn" data-filter="ux-ui" onclick="filterBy('ux-ui', this)">
+        <span class="filter-icon">🖥️</span> UX/UI Design
+        <span class="filter-count">3</span>
+      </button>
+      <button class="filter-btn" data-filter="service-design" onclick="filterBy('service-design', this)">
+        <span class="filter-icon">⚙️</span> Service Design
+        <span class="filter-count">2</span>
+      </button>
+      <button class="filter-btn" data-filter="facilitation" onclick="filterBy('facilitation', this)">
+        <span class="filter-icon">🗣️</span> Facilitation
+        <span class="filter-count">2</span>
+      </button>
+      <button class="filter-btn" data-filter="comm-strategy" onclick="filterBy('comm-strategy', this)">
+        <span class="filter-icon">📡</span> Comm. Strategy
+        <span class="filter-count">2</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Level Risiko</div>
+      <div class="risk-filter">
+        <button class="risk-btn active" data-risk="all" onclick="filterRisk('all', this)">Semua</button>
+        <button class="risk-btn" data-risk="low" onclick="filterRisk('low', this)">Rendah</button>
+        <button class="risk-btn" data-risk="medium" onclick="filterRisk('medium', this)">Sedang</button>
+        <button class="risk-btn" data-risk="high" onclick="filterRisk('high', this)">Tinggi</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="main-header">
+      <div class="search-box">
+        <span class="search-icon">🔎</span>
+        <input type="text" id="searchInput" placeholder="Cari persona, request, atau kata kunci..." oninput="searchPersonas(this.value)"/>
+      </div>
+      <div class="result-count" id="resultCount">Menampilkan 13 persona</div>
+    </div>
+
+    <div class="persona-grid" id="personaGrid">
+      <!-- Cards injected by JS -->
+    </div>
+  </main>
+</div>
+
+<script>
+const personas = [
+
+  // ─── BRANDING ───
+  {
+    id: 1,
+    name: "Si Logo Doang",
+    role: "Pemilik UMKM / Startup Early Stage",
+    emoji: "🎨",
+    avatarColor: "#5B8EF0",
+    services: ["branding"],
+    risk: "medium",
+    summary: "Klien yang berpikir branding = logo. Tidak memahami bahwa identitas visual adalah sistem, bukan satu file PNG.",
+    requests: [
+      "Saya butuh logo untuk bisnis saya, bisa berapa ya?",
+      "Minta logonya yang simpel aja, ga perlu ribet",
+      "Nanti tinggal kirim file AI dan PNG ya",
+      "Bisa bikin logo mirip [brand terkenal] tapi beda dikit?"
+    ],
+    motives: {
+      stated: "Butuh logo untuk terlihat profesional",
+      hidden: "Ingin bisnis terlihat 'jadi' dengan biaya minimum",
+      fear: "Takut keluar budget banyak untuk sesuatu yang belum tentu menghasilkan",
+      opportunity: "Edukasi tentang brand identity bisa buka pintu ke project lebih besar"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Oke, saya paham — logo adalah langkah pertama yang paling terlihat. Sebelum kita bahas lebih jauh, boleh saya tanya dulu sedikit?" },
+      { action: "Clarify", script: "Bisnis ini akan bertemu klien terutama di mana — online (Instagram/website), offline (toko/event), atau keduanya?" },
+      { action: "Reframe", script: "Logo yang bagus sebenarnya bukan file gambar, tapi keputusan strategis: warna, bentuk, dan tipografi yang langsung bicara ke audiens yang tepat. Kalau kita buat sembarangan, malah perlu ganti ulang 6 bulan lagi." },
+      { action: "Educate", script: "Saya biasanya bekerja dalam sistem identitas visual — logo adalah bagian dari paket yang mencakup panduan penggunaan warna, font, dan aset. Ini yang bikin brand terasa konsisten di semua touchpoint." },
+      { action: "Redirect", script: "Kalau budget terbatas, kita bisa mulai dari paket starter dulu. Saya bisa jelaskan opsinya dalam brief 15 menit. Kapan Anda ada waktu?" }
+    ],
+    avoid: [
+      "Langsung kasih harga tanpa tanya konteks bisnis",
+      "Bilang 'bisa kok buat yang mirip X' — ini bahaya hukum",
+      "Setuju revisi tak terbatas di awal deal"
+    ],
+    navigation: [
+      { step: "Kenali scope dulu", detail: "Tanyakan platform utama, target audiens, dan timeline. Jangan mulai tanpa tiga hal ini." },
+      { step: "Anchor ke sistem, bukan file", detail: "Framing: 'logo yang saya buat selalu bagian dari sistem identitas' — ini naikkan persepsi nilai." },
+      { step: "Filter dengan brief", detail: "Minta klien isi brief singkat. Klien yang tidak mau isi brief biasanya tidak mau diarahkan." },
+      { step: "Tawarkan entry point jelas", detail: "Beri dua opsi: brand identity penuh vs starter kit. Biarkan mereka memilih." }
+    ]
+  },
+
+  {
+    id: 2,
+    name: "Yang Mau Rebrand",
+    role: "Brand Manager / Founder Scale-up",
+    emoji: "🔄",
+    avatarColor: "#9B6EF5",
+    services: ["branding", "comm-strategy"],
+    risk: "low",
+    summary: "Klien yang sudah punya brand tapi merasa sudah tidak relevan. Biasanya punya anggaran dan terbuka untuk proses.",
+    requests: [
+      "Brand kami sudah 5 tahun, rasanya perlu disegarkan",
+      "Logo lama terlalu kaku, ingin yang lebih modern",
+      "Kami mau masuk segmen baru, identitas lama tidak cocok",
+      "Ada tim internal tapi perlu perspektif luar"
+    ],
+    motives: {
+      stated: "Identitas visual yang lebih segar dan relevan",
+      hidden: "Ingin sinyal ke pasar bahwa perusahaan sedang bertransformasi",
+      fear: "Kehilangan ekuitas brand yang sudah dibangun bertahun-tahun",
+      opportunity: "Rebrand sebagai momentum untuk audit positioning yang lebih dalam"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Rebrand di tahap ini adalah keputusan strategis yang tepat. Saya senang berbicara dengan klien yang sudah punya konteks panjang." },
+      { action: "Clarify", script: "Sebelum kita bicara visual — apa yang berubah di bisnis Anda yang bikin brand lama terasa tidak pas? Segmen? Kompetitor? Ambisi jangka panjang?" },
+      { action: "Reframe", script: "Rebrand yang berhasil bukan tentang logo baru — tapi tentang mengklarifikasi siapa Anda sekarang dan mau jadi apa. Visual hanya ekspresi dari kejelasan itu." },
+      { action: "Educate", script: "Proses saya selalu dimulai dari brand audit dan positioning workshop sebelum menyentuh desain. Ini yang mencegah rebrand yang hanya 'kosmetik'." },
+      { action: "Redirect", script: "Saya rekomendasikan sesi discovery 2 jam dulu — kita bisa petakan apa yang perlu dipertahankan dan apa yang perlu berubah. Saya bisa kirim proposal untuk sesi ini." }
+    ],
+    avoid: [
+      "Langsung masuk ke eksekusi visual tanpa fase discovery",
+      "Mengabaikan brand equity yang sudah ada",
+      "Tidak libatkan stakeholder internal di awal"
+    ],
+    navigation: [
+      { step: "Gali trigger rebrand", detail: "Tanyakan: apa event atau insight yang memicu keputusan ini? Ini ungkap prioritas sesungguhnya." },
+      { step: "Posisikan diri sebagai partner strategis", detail: "Anda bukan vendor logo. Anda membantu perusahaan menemukan suara baru mereka." },
+      { step: "Protect equity lama", detail: "Tunjukkan bahwa Anda menghargai apa yang sudah dibangun — ini bangun kepercayaan." },
+      { step: "Strukturkan engagement dengan milestone", detail: "Discovery → Strategy → Visual Identity → Implementation Guide. Jelas, terukur, terkontrol." }
+    ]
+  },
+
+  {
+    id: 3,
+    name: "Klien Impulsif",
+    role: "Entrepreneur / Owner Bisnis Kecil",
+    emoji: "⚡",
+    avatarColor: "#F05D5D",
+    services: ["branding", "ux-ui"],
+    risk: "high",
+    summary: "Ingin semuanya cepat, sering ganti arah. Keputusan branding didasarkan pada selera hari itu, bukan strategi.",
+    requests: [
+      "Bisa mulai besok? Saya butuh cepat",
+      "Saya mau yang kayak gini (kirim screenshot acak)",
+      "Nanti kalau saya sudah lihat beberapa opsi baru tau mau apa",
+      "Revisi dulu aja deh, pasti langsung kelihatan"
+    ],
+    motives: {
+      stated: "Ingin hasil cepat",
+      hidden: "Belum punya visi yang jelas, berharap desainer 'tebak' keinginannya",
+      fear: "Takut ketinggalan momentum atau kalah dari kompetitor",
+      opportunity: "Jika bisa diarahkan, bisa jadi klien loyal yang butuh banyak iterasi"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Semangat Anda untuk bergerak cepat — itu energi bagus. Tapi saya ingin pastikan kita bergerak ke arah yang benar, bukan cuma cepat." },
+      { action: "Clarify", script: "Kalau kita mulai besok tanpa arah yang jelas, kita akan revisi berkali-kali dan akhirnya lebih lama. Boleh saya minta 30 menit untuk alignment dulu?" },
+      { action: "Reframe", script: "Brief yang baik = 3x lebih sedikit revisi. Saya bisa save waktu Anda jauh lebih banyak dengan kita luangkan 30 menit sekarang." },
+      { action: "Educate", script: "Referensi acak itu valid — tapi saya perlu tahu: apa yang Anda suka dari masing-masing referensi itu? Perasaan? Warna? Atau bentuknya?" },
+      { action: "Redirect", script: "Saya kirim form brief singkat — 10 pertanyaan, maksimal 15 menit. Kalau sudah diisi, saya bisa mulai dalam 24 jam. Deal?" }
+    ],
+    avoid: [
+      "Langsung mulai tanpa brief tertulis",
+      "Menyetujui 'revisi unlimited'",
+      "Terlalu akomodatif dengan perubahan arah mendadak"
+    ],
+    navigation: [
+      { step: "Wajibkan brief tertulis", detail: "Ini bukan birokrasi — ini kontrak arah. Tanpa ini, Anda menanggung semua risiko perubahan." },
+      { step: "Tetapkan batasan revisi di awal", detail: "Masukkan ke proposal: '2 putaran revisi minor, 1 revisi mayor.' Lewat itu, ada biaya tambahan." },
+      { step: "Jangan ikuti referensi acak mentah-mentah", detail: "Ekstrak perasaan dari referensi, bukan form-nya. Tanya: 'Apa yang Anda rasakan saat lihat ini?'" },
+      { step: "Pace down conversation-nya", detail: "Kalau mereka terburu-buru, justru Anda harus lebih tenang. Ketenangan = otoritas." }
+    ]
+  },
+
+  // ─── UX RESEARCH ───
+  {
+    id: 4,
+    name: "Yang Minta Data Dulu",
+    role: "Product Manager / Head of Product",
+    emoji: "📊",
+    avatarColor: "#2ECC8A",
+    services: ["ux-research"],
+    risk: "low",
+    summary: "Klien yang paham research, tapi sering memandang research sebagai validasi keputusan yang sudah dibuat, bukan eksplorasi terbuka.",
+    requests: [
+      "Kami perlu user testing untuk fitur yang sudah kami desain",
+      "Bisa bantu survei kepuasan pengguna?",
+      "Perlu data untuk presentasi ke investor minggu depan",
+      "Kita butuh research yang hasilnya bisa actionable langsung"
+    ],
+    motives: {
+      stated: "Data untuk pengambilan keputusan",
+      hidden: "Ingin konfirmasi atas keputusan yang sudah ada",
+      fear: "Research yang hasilnya kontradiktif dengan roadmap yang sudah diapprove",
+      opportunity: "Bisa masuk ke research cycle yang lebih dalam kalau fase pertama berhasil"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Research untuk validasi fitur adalah use case yang solid. Saya ingin pastikan kita desain studinya dengan benar supaya hasilnya bisa dipercaya." },
+      { action: "Clarify", script: "Sebelum kita tentukan metode — keputusan apa yang akan berubah berdasarkan hasil research ini? Kalau hasilnya negatif, tim siap untuk pivot?" },
+      { action: "Reframe", script: "Research yang terbaik adalah yang bisa membuat Anda lebih confident — baik karena dikonfirmasi, maupun karena Anda tahu risiko lebih awal sebelum launch." },
+      { action: "Educate", script: "Untuk validasi fitur, saya biasanya rekomendasikan usability testing moderated dengan 5-8 partisipan. Ini lebih kaya dari survei dan hasilnya lebih cepat actionable." },
+      { action: "Redirect", script: "Saya bisa kirim proposal dengan timeline dan estimasi dalam 2 hari. Kapan deadline Anda untuk data ini?" }
+    ],
+    avoid: [
+      "Menjanjikan 'hasil yang confirm hipotesis mereka'",
+      "Skip tahap research planning demi kecepatan",
+      "Tidak diskusikan implikasi kalau hasilnya bertentangan"
+    ],
+    navigation: [
+      { step: "Klarifikasi decision point", detail: "Tanya: keputusan apa yang menggantung? Research harus terhubung ke aksi nyata, bukan laporan." },
+      { step: "Posisikan sebagai risk mitigation", detail: "Research bukan biaya — ini asuransi. Framing ini beresonansi dengan PM dan stakeholder bisnis." },
+      { step: "Tetapkan batasan metodologi", detail: "Kalau mereka minta survei padahal butuh depth, rekomendasikan metode yang tepat dan jelaskan mengapa." },
+      { step: "Buat output yang presentable", detail: "PM sering perlu bawa hasil ke stakeholder. Tawarkan deliverable yang siap presentasi." }
+    ]
+  },
+
+  {
+    id: 5,
+    name: "Yang Baru Kenal Research",
+    role: "Founder / Owner Bisnis Skala Menengah",
+    emoji: "🧪",
+    avatarColor: "#F5C842",
+    services: ["ux-research", "service-design"],
+    risk: "medium",
+    summary: "Tahu ada masalah tapi tidak tahu cara menginvestigasinya. Terbuka untuk diarahkan tapi perlu edukasi tentang value research.",
+    requests: [
+      "Pengguna kami sering complain tapi kami ga tau kenapa",
+      "Kami mau tau kenapa conversion turun",
+      "Pernah dengerkah tentang UX Research? Kira-kira kami perlu?",
+      "Tolong analisa kenapa app kami jarang dipakai orang"
+    ],
+    motives: {
+      stated: "Ingin tahu akar masalah",
+      hidden: "Mencari justifikasi untuk keputusan investasi berikutnya",
+      fear: "Takut research akan mengungkap masalah yang lebih besar dari yang bisa mereka tangani",
+      opportunity: "Klien ideal untuk jangka panjang — butuh research, desain, dan iterasi"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Langkah yang tepat — kebanyakan bisnis baru sadar perlu research setelah masalah sudah terlalu mahal untuk diabaikan. Anda sudah selangkah lebih awal." },
+      { action: "Clarify", script: "Cerita lebih detail dong — complain yang Anda terima itu lewat channel apa? Dan yang paling sering dikeluhkan itu tentang apa?" },
+      { action: "Reframe", script: "UX Research itu seperti dokter yang periksa dulu sebelum kasih resep. Tanpa ini, kita hanya tebak-tebak apa yang perlu diperbaiki." },
+      { action: "Educate", script: "Untuk kasus Anda, saya rekomendasikan mulai dengan rapid discovery — kombinasi wawancara pengguna dan analisis data yang ada. Dalam 2-3 minggu sudah bisa ada gambaran jelas." },
+      { action: "Redirect", script: "Saya mau tunjukkan contoh hasil research yang pernah saya buat untuk kasus serupa. Ini akan bantu Anda bayangkan outputnya. Boleh saya kirim?" }
+    ],
+    avoid: [
+      "Langsung propose metodologi tanpa tanya konteks masalah",
+      "Gunakan jargon research yang membingungkan",
+      "Menjanjikan 'solusi' dari research — research mengungkap, bukan memperbaiki"
+    ],
+    navigation: [
+      { step: "Mulai dari masalah bisnis, bukan metode", detail: "Tanya: apa dampak bisnisnya? Revenue turun? Churn tinggi? Anchor ke angka yang mereka pahami." },
+      { step: "Tunjukkan contoh output konkret", detail: "Klien yang baru kenal research butuh melihat sebelum percaya. Siapkan 1-2 contoh laporan atau findings." },
+      { step: "Beri gambaran timeline yang realistis", detail: "Jangan oversell kecepatan. Research yang terburu-buru hasilnya tidak bisa dipercaya." },
+      { step: "Rekomendasikan entry project yang kecil", detail: "Mulai dengan rapid discovery scope kecil. Kalau berhasil, mereka akan balik untuk lebih." }
+    ]
+  },
+
+  // ─── UX/UI DESIGN ───
+  {
+    id: 6,
+    name: "Klien Fitur Wishlist",
+    role: "Startup Founder / Product Owner",
+    emoji: "📋",
+    avatarColor: "#5B8EF0",
+    services: ["ux-ui"],
+    risk: "high",
+    summary: "Datang dengan daftar panjang fitur yang 'harus ada'. Tidak membedakan antara kebutuhan pengguna dan keinginan stakeholder.",
+    requests: [
+      "Kami butuh app dengan fitur A, B, C, D, E, F, G...",
+      "Bisa persis seperti [app X] tapi tambah ini ini ini?",
+      "Nanti fitur-fiturnya kita tambah terus selama proses",
+      "Timeline 2 minggu cukup kan untuk semua ini?"
+    ],
+    motives: {
+      stated: "Aplikasi lengkap yang bisa langsung dipakai",
+      hidden: "Ingin terlihat kompetitif tanpa tahu fitur mana yang benar-benar dibutuhkan user",
+      fear: "Ketinggalan kompetitor yang punya lebih banyak fitur",
+      opportunity: "Bisa diarahkan ke MVP mindset yang lebih sehat dan berkelanjutan"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Saya bisa lihat Anda sudah punya visi yang kaya. List yang Anda buat ini butuh waktu dan saya ingin pastikan kita prioritaskan yang paling impactful dulu." },
+      { action: "Clarify", script: "Dari semua fitur ini, kalau user hanya bisa pakai satu fitur saja di launch pertama — mana yang paling penting untuk tujuan bisnis Anda?" },
+      { action: "Reframe", script: "App yang sukses bukan yang paling banyak fiturnya — tapi yang paling jelas membantu user melakukan satu hal dengan sangat baik. Fitur berlebih justru membingungkan." },
+      { action: "Educate", script: "Saya bekerja dengan pendekatan MVP dulu — kita identifikasi core user journey, desain itu dengan sangat baik, lalu iterasi. Ini mengurangi waste dan mempercepat validasi." },
+      { action: "Redirect", script: "Saya rekomendasikan kita mulai dengan sesi prioritisasi fitur 2 jam — setelah itu Anda akan punya roadmap yang lebih realistis. Saya bisa fasilitasi ini." }
+    ],
+    avoid: [
+      "Menerima semua fitur tanpa pushback",
+      "Membuat estimasi tanpa scope yang terdefinisi jelas",
+      "Berjanji timeline yang tidak realistis"
+    ],
+    navigation: [
+      { step: "Paksa prioritisasi di awal", detail: "Gunakan teknik MoSCoW (Must/Should/Could/Won't) untuk filter fitur bersama klien." },
+      { step: "Dokumentasi scope secara tertulis", detail: "Setiap fitur yang disepakati harus tertulis dan ditandatangani. Fitur baru = change request." },
+      { step: "Gunakan user journey sebagai anchor", detail: "Kembali ke user journey utama saat scope creep mulai terjadi: 'Apakah ini support core journey kita?'" },
+      { step: "Establish change request process", detail: "Dalam proposal, sertakan klausul: fitur di luar scope awal diproses sebagai CR dengan biaya terpisah." }
+    ]
+  },
+
+  {
+    id: 7,
+    name: "Si Desainer Sendiri",
+    role: "Pengusaha / Owner yang juga 'tau desain'",
+    emoji: "🎭",
+    avatarColor: "#F0894A",
+    services: ["ux-ui", "branding"],
+    risk: "high",
+    summary: "Merasa tahu tentang desain, sering override keputusan desainer berdasarkan preferensi pribadi bukan data.",
+    requests: [
+      "Saya mau yang warnanya biru, istri saya suka biru",
+      "Ini kurang bagus, coba bikin yang lebih 'wow'",
+      "Saya pakai Canva juga bisa kok, kenapa bayar mahal?",
+      "Tolong ikutin referensi ini persis ya"
+    ],
+    motives: {
+      stated: "Desain sesuai selera mereka",
+      hidden: "Ingin kontrol penuh atas output, meragukan expertise desainer",
+      fear: "Kehilangan kontrol atas identitas bisnis mereka",
+      opportunity: "Jika bisa dimenangkan kepercayaannya, jadi advocate yang kuat"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Saya menghargai bahwa Anda punya intuisi kuat tentang brand Anda — itu penting. Dan saya mau pastikan keputusan desain kita punya alasan yang lebih kuat dari sekadar estetika." },
+      { action: "Clarify", script: "Boleh tanya — target pengguna utama bisnis Anda itu siapa? Umur, profesi, platform yang mereka pakai?" },
+      { action: "Reframe", script: "Desain yang bagus bukan yang disukai pemilik bisnis — tapi yang beresonansi dengan pelanggan target. Warna biru mungkin cocok, tapi kita perlu pastikan dengan alasan yang tepat." },
+      { action: "Educate", script: "Setiap keputusan desain saya berdasarkan: target audiens, kompetitor landscape, dan prinsip UX. Saya akan selalu jelaskan alasan di balik setiap pilihan." },
+      { action: "Redirect", script: "Saya usul kita buat 2 arah desain — satu berdasarkan preferensi Anda, satu berdasarkan rekomendasi saya. Kita lihat keduanya dan saya jelaskan alasannya. Bagaimana?" }
+    ],
+    avoid: [
+      "Langsung menuruti preferensi tanpa challenge",
+      "Terlihat defensif saat keputusan desain dipertanyakan",
+      "Tidak mendokumentasikan keputusan yang 'dipaksakan' klien"
+    ],
+    navigation: [
+      { step: "Selalu anchor ke user, bukan pemilik", detail: "Setiap diskusi desain: 'Yang paling penting adalah apa yang bekerja untuk user target Anda.'" },
+      { step: "Dokumentasi keputusan yang override", detail: "Kalau klien memaksa keputusan yang Anda tidak setuju, catat di email: 'Sesuai permintaan Anda, kami akan...' — ini proteksi Anda." },
+      { step: "Tawarkan opsi, bukan satu solusi", detail: "Klien yang suka kontrol lebih nyaman kalau merasa memilih, bukan diarahkan." },
+      { step: "Build kredibilitas dengan data kecil", detail: "Tunjukkan benchmark, contoh kompetitor, atau case study. Data lebih kuat dari opini." }
+    ]
+  },
+
+  {
+    id: 8,
+    name: "Yang Butuh Website Cepat",
+    role: "SME / Bisnis yang baru go-digital",
+    emoji: "🌐",
+    avatarColor: "#2ECC8A",
+    services: ["ux-ui"],
+    risk: "medium",
+    summary: "Butuh kehadiran digital segera. Tidak terlalu paham tentang UX tapi open untuk diajarkan jika ada value yang jelas.",
+    requests: [
+      "Saya butuh website yang bagus dan cepat selesai",
+      "Yang penting bisa ada di Google dan terlihat profesional",
+      "Boleh tiru layout website A tapi isi diganti?",
+      "Nanti kontennya saya yang isi sendiri, designnya aja"
+    ],
+    motives: {
+      stated: "Website yang representatif untuk bisnis",
+      hidden: "Ingin legitimasi digital — terlihat serius di mata calon klien",
+      fear: "Bayar mahal untuk sesuatu yang tidak dimengerti",
+      opportunity: "Entry point untuk long-term digital presence strategy"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Kehadiran digital yang profesional itu investment yang tepat. Saya mau pastikan yang kita buat bukan hanya bagus — tapi juga bekerja untuk tujuan bisnis Anda." },
+      { action: "Clarify", script: "Website ini untuk apa tujuan utamanya — showcase portofolio, generate leads, atau e-commerce?" },
+      { action: "Reframe", script: "Website yang bagus bukan tentang layout — tapi tentang journey yang Anda buat untuk pengunjung. Dalam 3 detik, mereka harus tahu siapa Anda dan kenapa harus percaya." },
+      { action: "Educate", script: "Sebelum desain, kita perlu tentukan: sitemap, konten utama, dan call-to-action. Tanpa ini, website cantik tapi tidak convert." },
+      { action: "Redirect", script: "Saya bisa mulai dengan content brief — dokumen singkat yang kita isi bersama. Ini biasanya 1-2 jam dan hasilnya jadi fondasi semua keputusan desain." }
+    ],
+    avoid: [
+      "Langsung desain tanpa konten yang jelas",
+      "Asumsikan klien akan isi konten sendiri tanpa guidance",
+      "Tidak diskusikan maintenance dan update setelah launch"
+    ],
+    navigation: [
+      { step: "Mulai dari tujuan bisnis", detail: "Website bukan tujuan — ini alat. Tanya: Anda mau pengunjung melakukan apa setelah lihat website?" },
+      { step: "Sediakan content template", detail: "Klien yang isi konten sendiri sering jadi bottleneck. Berikan template yang tinggal diisi." },
+      { step: "Jelaskan post-launch reality", detail: "Website perlu di-maintain. Diskusikan opsi: maintenance retainer atau handover ke tim mereka." },
+      { step: "Set ekspektasi timeline yang jujur", detail: "Timeline sering molor karena konten. Jelaskan bahwa timeline bergantung pada kecepatan mereka menyediakan material." }
+    ]
+  },
+
+  // ─── SERVICE DESIGN ───
+  {
+    id: 9,
+    name: "Yang Mau Improve Operasional",
+    role: "Operations Manager / COO",
+    emoji: "⚙️",
+    avatarColor: "#9B6EF5",
+    services: ["service-design"],
+    risk: "low",
+    summary: "Klien yang paham ada inefisiensi di proses internal tapi tidak tahu bagaimana memetakannya secara sistematis.",
+    requests: [
+      "Proses onboarding pelanggan kami berantakan, perlu dibenahi",
+      "Tim kami sering miss handoff antar departemen",
+      "Keluhan pelanggan tinggi tapi kami ga tau di tahap mana",
+      "Kami mau customer experience yang lebih konsisten"
+    ],
+    motives: {
+      stated: "Proses yang lebih efisien dan terstruktur",
+      hidden: "Tekanan dari manajemen atas untuk turunkan cost atau tingkatkan NPS",
+      fear: "Proses baru akan mengekspos siapa yang 'salah' selama ini",
+      opportunity: "Service design bisa jadi transformasi end-to-end kalau trust sudah terbangun"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Masalah handoff dan inkonsistensi adalah salah satu pain point paling umum di organisasi yang tumbuh cepat. Ini bisa diselesaikan secara sistematis." },
+      { action: "Clarify", script: "Kalau Anda ukur dari perspektif pelanggan — di titik mana paling sering terjadi friction atau keluhan? Dan sudah pernah dipetakan belum alur prosesnya sekarang?" },
+      { action: "Reframe", script: "Service design bukan tentang menyalahkan siapa — tapi menemukan di mana sistem gagal melindungi orang-orang di dalamnya, baik staf maupun pelanggan." },
+      { action: "Educate", script: "Pendekatan saya biasanya mulai dengan service blueprint — dokumen yang memetakan semua touchpoint customer bersamaan dengan backstage process. Ini membuat masalah invisible jadi visible." },
+      { action: "Redirect", script: "Saya rekomendasikan mulai dengan 2 workshop: satu untuk memetakan current state, satu untuk mendesain future state. Masing-masing setengah hari. Kapan tim bisa dikumpulkan?" }
+    ],
+    avoid: [
+      "Langsung propose solusi sebelum mapping current state",
+      "Tidak libatkan frontline staff dalam proses",
+      "Membuat blueprint tanpa plan implementasi"
+    ],
+    navigation: [
+      { step: "Petakan current state dulu, tanpa judgment", detail: "Buat orang nyaman mengungkap masalah — ini bukan audit, ini collaborative mapping." },
+      { step: "Libatkan semua level: leadership sampai frontline", detail: "Masalah di blueprint sering terlihat berbeda dari atas vs bawah. Keduanya penting." },
+      { step: "Prioritaskan quick wins", detail: "Identifikasi 2-3 improvement yang bisa diimplementasi cepat. Ini bangun momentum dan kepercayaan." },
+      { step: "Deliver blueprint yang actionable", detail: "Blueprint yang bagus ada rekomendasi prioritas, owner, dan ukuran sukses. Bukan hanya diagram." }
+    ]
+  },
+
+  {
+    id: 10,
+    name: "Yang Mau Customer Experience Bagus",
+    role: "Brand/Marketing Lead / Startup Growth",
+    emoji: "✨",
+    avatarColor: "#F5C842",
+    services: ["service-design", "comm-strategy"],
+    risk: "medium",
+    summary: "Sadar pentingnya CX tapi memandangnya sebagai soal 'feel' bukan sistem. Sering datang setelah ada momentum growth.",
+    requests: [
+      "Kami mau pelanggan merasa lebih diperhatikan",
+      "Bisa bantu bikin journey yang lebih berkesan?",
+      "NPS kami turun, mau improve tapi tidak tahu caranya",
+      "Customer service kami terlalu kaku, mau yang lebih human"
+    ],
+    motives: {
+      stated: "Customer experience yang lebih baik dan memorable",
+      hidden: "Mengurangi churn atau meningkatkan referral dari pelanggan yang puas",
+      fear: "Improvement CX butuh perubahan budaya yang terlalu besar",
+      opportunity: "Bisa masuk ke organizational design kalau berani ambil scope lebih luas"
+    },
+    responses: [
+      { action: "Acknowledge", script: "CX yang berkesan adalah competitive advantage yang sulit ditiru. Dan Anda sudah punya data NPS — itu starting point yang sangat bagus." },
+      { action: "Clarify", script: "NPS turun itu — apakah ada pattern di feedback-nya? Keluhan tentang produk, atau tentang interaksi dengan tim Anda?" },
+      { action: "Reframe", script: "CX yang baik bukan tentang 'lebih ramah' — tapi tentang sistem yang memungkinkan semua orang di tim memberikan pengalaman yang konsisten tanpa bergantung pada moodnya hari itu." },
+      { action: "Educate", script: "Saya mulai dengan customer journey audit — memetakan semua momen kritis dari perspektif pelanggan, lalu identifikasi mana yang 'moments of truth' yang paling mempengaruhi persepsi." },
+      { action: "Redirect", script: "Langkah pertama yang saya rekomendasikan: customer interview dengan 5-7 pelanggan aktif dan churned. Ini akan kasih kita data yang jauh lebih kaya dari NPS score saja." }
+    ],
+    avoid: [
+      "Fokus hanya pada touchpoint yang terlihat tanpa audit backstage",
+      "Merekomendasikan perubahan besar tanpa baseline data",
+      "Mengabaikan kapasitas tim untuk implementasi"
+    ],
+    navigation: [
+      { step: "Kuantifikasi dampak CX ke bisnis", detail: "Kalau bisa hubungkan ke retention rate atau referral, klien lebih mudah justify budget." },
+      { step: "Mulai dari momen paling kritis", detail: "Bukan semua touchpoint sama pentingnya. Identifikasi 'peak dan end' dari customer journey." },
+      { step: "Libatkan frontline dalam solusi", detail: "Tim yang berhubungan langsung dengan pelanggan punya insight paling berharga. Dan mereka yang akan implement." },
+      { step: "Buat sistem, bukan event", detail: "Training sekali tidak cukup. Bantu klien membuat playbook, script, dan proses review yang berkelanjutan." }
+    ]
+  },
+
+  // ─── FACILITATION ───
+  {
+    id: 11,
+    name: "Yang Minta Workshop",
+    role: "HR Manager / People & Culture",
+    emoji: "🗣️",
+    avatarColor: "#2ECC8A",
+    services: ["facilitation"],
+    risk: "low",
+    summary: "Butuh workshop sebagai medium untuk alignment tim atau capacity building. Biasanya sudah ada budget dan tujuan yang cukup jelas.",
+    requests: [
+      "Kami butuh workshop design thinking untuk tim produk",
+      "Bisa fasilitasi retreat tahunan kami?",
+      "Tim kami perlu alignment setelah restrukturisasi",
+      "Minta sesi brainstorming yang lebih terstruktur dari biasanya"
+    ],
+    motives: {
+      stated: "Workshop yang bermanfaat dan engaging",
+      hidden: "Menggunakan external facilitator untuk legitimasi keputusan yang sudah ada",
+      fear: "Workshop yang flat dan tidak menghasilkan output nyata",
+      opportunity: "Kalau workshop berhasil, bisa jadi retainer fasilitasi atau program pelatihan"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Workshop yang dirancang dengan baik bisa jadi turning point bagi sebuah tim. Saya ingin pastikan ini bukan 'workshop biasa'." },
+      { action: "Clarify", script: "Tiga bulan setelah workshop ini selesai — apa yang ingin Anda lihat berubah atau terjadi di tim Anda?" },
+      { action: "Reframe", script: "Workshop terbaik bukan yang paling fun — tapi yang menghasilkan keputusan, alignment, atau kapabilitas baru yang nyata. Desain saya selalu dimulai dari output yang diinginkan." },
+      { action: "Educate", script: "Saya tidak pernah datang dengan agenda yang sudah fixed. Setiap workshop saya co-design dengan klien berdasarkan konteks tim, tujuan, dan dinamika yang ada." },
+      { action: "Redirect", script: "Saya rekomendasikan 30 menit discovery call dulu — saya ingin tahu lebih banyak tentang timnya dan tantangan yang dihadapi. Dari situ baru kita rancang agendanya." }
+    ],
+    avoid: [
+      "Menggunakan modul workshop yang sama untuk semua klien",
+      "Tidak diskusikan pre-work dan post-work",
+      "Tidak klarifikasi siapa decision maker di ruangan"
+    ],
+    navigation: [
+      { step: "Tanya tentang dinamika tim dulu", detail: "Ada konflik tersembunyi? Hierarki yang menghambat diskusi? Ini penting untuk desain fasilitasi." },
+      { step: "Co-design agenda dengan klien", detail: "Biarkan klien merasa punya ownership atas agenda — mereka akan lebih committed ke prosesnya." },
+      { step: "Tetapkan expected output yang jelas", detail: "Di akhir sesi, apa yang harus tersedia: keputusan, action items, artefak? Setujui sebelum mulai." },
+      { step: "Sertakan post-workshop plan", detail: "Tawarkan follow-up session atau dokumentasi untuk pastikan momentum tidak hilang setelah sesi." }
+    ]
+  },
+
+  {
+    id: 12,
+    name: "Yang Minta Tolong Mediasi",
+    role: "Leader / Manager yang tim-nya bermasalah",
+    emoji: "🤝",
+    avatarColor: "#F05D5D",
+    services: ["facilitation"],
+    risk: "high",
+    summary: "Menggunakan label 'workshop' atau 'sesi alignment' untuk menutupi konflik internal yang lebih dalam.",
+    requests: [
+      "Tim kami perlu sesi 'bonding' karena sering ribut",
+      "Ada miscommunication antar divisi yang perlu dibenahi",
+      "Perlu mediasi antara dua tim yang sering bentrok",
+      "Tolong bantu kami buat semua orang setuju"
+    ],
+    motives: {
+      stated: "Tim yang lebih harmonis dan kolaboratif",
+      hidden: "Leader ingin outsource tanggung jawab resolusi konflik ke fasilitator",
+      fear: "Konflik akan semakin terekspos dan mempermalukan leadership",
+      opportunity: "Bisa jadi engagement jangka panjang untuk organizational development"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Ini situasi yang butuh kehati-hatian. Konflik tim yang tidak ditangani dengan benar bisa makin memburuk — dan saya mau pastikan intervensi kita justru membantu, bukan memperparah." },
+      { action: "Clarify", script: "Boleh cerita — konflik ini sudah berlangsung berapa lama, dan leadership sudah coba pendekatan apa saja sebelumnya?" },
+      { action: "Reframe", script: "Fasilitasi bisa bantu menciptakan ruang dialog yang aman — tapi resolusi konflik yang nyata membutuhkan komitmen dari leadership untuk berubah, bukan hanya dari tim." },
+      { action: "Educate", script: "Saya perlu lakukan pre-assessment dulu sebelum desain sesi apapun — biasanya berupa 1:1 interview singkat dengan beberapa key people. Tanpa ini, kita masuk tanpa peta." },
+      { action: "Redirect", script: "Saya bisa lakukan 3-5 interview singkat (30 menit) dengan anggota tim kunci. Dari situ kita tentukan apakah ini bisa diselesaikan lewat workshop atau butuh pendekatan berbeda." }
+    ],
+    avoid: [
+      "Langsung agree untuk 'bikin semua orang setuju' — itu bukan tujuan fasilitasi",
+      "Masuk ke sesi tanpa pre-assessment",
+      "Mengambil sisi dalam konflik tim"
+    ],
+    navigation: [
+      { step: "Wajibkan pre-assessment", detail: "Tanpa ini, Anda masuk buta ke dinamika yang kompleks. Pre-assessment juga bisa ungkap apakah ini dalam scope Anda atau butuh OD consultant." },
+      { step: "Klarifikasi posisi Anda sebagai netral", detail: "Sebelum sesi dimulai, semua peserta harus tahu: Anda bukan hakim, bukan pihak management." },
+      { step: "Jangan janjikan resolusi dalam satu sesi", detail: "Konflik yang dalam butuh waktu. Set ekspektasi: ini adalah langkah pertama, bukan solusi instan." },
+      { step: "Kenali batas scope fasilitasi", detail: "Kalau ada indikasi toxic leadership atau harassment, ini bukan scope fasilitasi biasa. Referensikan ke profesional yang tepat." }
+    ]
+  },
+
+  // ─── COMMUNICATION STRATEGY ───
+  {
+    id: 13,
+    name: "Yang Mau Masuk Semua Channel",
+    role: "Marketing Manager / Brand Owner",
+    emoji: "📡",
+    avatarColor: "#5B8EF0",
+    services: ["comm-strategy"],
+    risk: "medium",
+    summary: "Ingin ada di mana-mana sekaligus — Instagram, TikTok, LinkedIn, newsletter, podcast — tanpa sumber daya yang cukup.",
+    requests: [
+      "Kami mau aktif di semua sosmed sekaligus",
+      "Perlu konten plan untuk 6 platform berbeda",
+      "Kompetitor kami ada di TikTok, kami harus ikut",
+      "Bisa bantu strategi komunikasi yang comprehensive?"
+    ],
+    motives: {
+      stated: "Presence yang luas di berbagai platform",
+      hidden: "FOMO terhadap tren dan tekanan untuk terlihat aktif",
+      fear: "Ketinggalan kompetitor yang sudah ada di platform tertentu",
+      opportunity: "Bisa jadi audit dan strategi jangka panjang yang terstruktur"
+    },
+    responses: [
+      { action: "Acknowledge", script: "Ambisi untuk hadir di banyak channel itu bisa dimengerti — semua platform punya audiens. Tapi ada pertimbangan penting yang perlu kita diskusikan dulu." },
+      { action: "Clarify", script: "Tim Anda saat ini berapa orang yang dedicated untuk konten? Dan audiens inti yang Anda ingin capai itu paling aktif di mana?" },
+      { action: "Reframe", script: "Hadir di 6 platform dengan konten biasa-biasa saja kalah jauh dari hadir di 2 platform dengan konten yang sangat relevan. Fokus adalah strategi." },
+      { action: "Educate", script: "Pendekatan saya: audit audiens dan tujuan komunikasi dulu, lalu tentukan 2-3 channel utama dengan strategi yang dalam, bukan lebar. Ini bisa di-expand kemudian kalau kapasitas sudah ada." },
+      { action: "Redirect", script: "Saya rekomendasikan mulai dengan communication audit — 1 minggu analisis audiens, kompetitor, dan kapasitas tim. Hasilnya adalah channel strategy yang realistis. Mau saya kirim scope-nya?" }
+    ],
+    avoid: [
+      "Membuat konten plan untuk semua channel tanpa filter kapasitas",
+      "Tidak diskusikan resource yang dibutuhkan untuk eksekusi",
+      "Mengikuti tren platform tanpa analisis audiens"
+    ],
+    navigation: [
+      { step: "Paksa audit kapasitas dulu", detail: "Berapa jam per minggu bisa dedicated untuk konten? Ini yang menentukan berapa channel yang realistis." },
+      { step: "Anchor ke tujuan bisnis, bukan vanity metric", detail: "Followers banyak tidak otomatis berarti revenue. Tanya: platform mana yang paling likely convert ke bisnis nyata?" },
+      { step: "Rekomendasikan channel pillar strategy", detail: "1 primary channel (deep content), 1-2 secondary (repurpose). Sustainable dan lebih efektif." },
+      { step: "Buat konten governance yang jelas", detail: "Siapa yang approve konten? Siapa yang buat? Apa tone of voice? Tanpa ini, kualitas akan tidak konsisten." }
+    ]
+  }
+];
+
+// ─── STATE ───
+let activeFilter = 'all';
+let activeRisk = 'all';
+let searchQuery = '';
+let expandedId = null;
+let activeTab = {};
+
+// ─── RENDER ───
+function renderCards() {
+  const grid = document.getElementById('personaGrid');
+  let filtered = personas.filter(p => {
+    const matchFilter = activeFilter === 'all' || p.services.includes(activeFilter);
+    const matchRisk = activeRisk === 'all' || p.risk === activeRisk;
+    const q = searchQuery.toLowerCase();
+    const matchSearch = !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.role.toLowerCase().includes(q) ||
+      p.summary.toLowerCase().includes(q) ||
+      p.requests.some(r => r.toLowerCase().includes(q));
+    return matchFilter && matchRisk && matchSearch;
+  });
+
+  document.getElementById('resultCount').textContent =
+    `Menampilkan ${filtered.length} persona`;
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <p>Tidak ada persona yang cocok dengan filter ini.</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p, i) => {
+    const isExpanded = expandedId === p.id;
+    const tab = activeTab[p.id] || 'requests';
+    const riskLabel = {low:'Risiko Rendah', medium:'Risiko Sedang', high:'Risiko Tinggi'}[p.risk];
+    const serviceName = { branding:'Branding', 'ux-research':'UX Research', 'ux-ui':'UX/UI Design', 'service-design':'Service Design', facilitation:'Facilitation', 'comm-strategy':'Comm. Strategy' };
+
+    return `
+    <div class="persona-card ${isExpanded ? 'expanded' : ''}" id="card-${p.id}" style="animation-delay:${i*0.04}s">
+      <div class="card-header" onclick="toggleCard(${p.id})">
+        <div class="persona-avatar" style="background:${p.avatarColor}22; color:${p.avatarColor}">
+          ${p.emoji}
+        </div>
+        <div class="card-header-text">
+          <div class="persona-name">${p.name}</div>
+          <div class="persona-role">${p.role}</div>
+        </div>
+        <div class="risk-badge risk-${p.risk}">${riskLabel}</div>
+      </div>
+      <div class="card-tags">
+        ${p.services.map(s => `<span class="tag tag-service">${serviceName[s]||s}</span>`).join('')}
+      </div>
+      <div class="card-summary">${p.summary}</div>
+      <button class="card-expand-btn" onclick="toggleCard(${p.id})">
+        <span>${isExpanded ? 'Tutup Detail' : 'Lihat Request, Motif & Respons'}</span>
+        <span class="expand-arrow">▾</span>
+      </button>
+
+      <div class="card-detail">
+        <div class="detail-tabs">
+          <button class="detail-tab ${tab==='requests'?'active':''}" onclick="setTab(${p.id},'requests',event)">📥 Common Requests</button>
+          <button class="detail-tab ${tab==='motives'?'active':''}" onclick="setTab(${p.id},'motives',event)">🧠 Hidden Motives</button>
+          <button class="detail-tab ${tab==='response'?'active':''}" onclick="setTab(${p.id},'response',event)">💬 Recommended Response</button>
+          <button class="detail-tab ${tab==='navigation'?'active':''}" onclick="setTab(${p.id},'navigation',event)">🧭 Navigasi Percakapan</button>
+        </div>
+
+        <div class="detail-panel ${tab==='requests'?'active':''}" id="tab-${p.id}-requests">
+          <div class="requests-list">
+            ${p.requests.map(r => `<div class="request-item">${r}</div>`).join('')}
+          </div>
+        </div>
+
+        <div class="detail-panel ${tab==='motives'?'active':''}" id="tab-${p.id}-motives">
+          <div class="motives-grid">
+            <div class="motive-card stated">
+              <div class="motive-label">🗣️ Yang Dikatakan</div>
+              <div class="motive-text">${p.motives.stated}</div>
+            </div>
+            <div class="motive-card hidden">
+              <div class="motive-label">🕵️ Motif Tersembunyi</div>
+              <div class="motive-text">${p.motives.hidden}</div>
+            </div>
+            <div class="motive-card fear">
+              <div class="motive-label">😨 Ketakutan Mereka</div>
+              <div class="motive-text">${p.motives.fear}</div>
+            </div>
+            <div class="motive-card opportunity">
+              <div class="motive-label">🌱 Peluang</div>
+              <div class="motive-text">${p.motives.opportunity}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-panel ${tab==='response'?'active':''}" id="tab-${p.id}-response">
+          <div class="response-section">
+            <div class="response-section-title">Script 5 Langkah</div>
+            <div class="response-steps">
+              ${p.responses.map((r,i) => `
+              <div class="response-step">
+                <div class="step-num-badge">${i+1}</div>
+                <div class="step-content">
+                  <div class="step-action">${r.action}</div>
+                  <div class="step-script">"${r.script}"</div>
+                </div>
+              </div>`).join('')}
+            </div>
+          </div>
+          <div class="response-section">
+            <div class="response-section-title">Yang Perlu Dihindari</div>
+            <div class="avoid-list">
+              ${p.avoid.map(a => `<div class="avoid-item">${a}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-panel ${tab==='navigation'?'active':''}" id="tab-${p.id}-navigation">
+          <div class="nav-tip">
+            Gunakan panduan ini untuk <strong>mengarahkan percakapan</strong> sejak awal — sebelum klien mulai menentukan arah sendiri.
+          </div>
+          <div class="nav-steps">
+            ${p.navigation.map((n,i) => `
+            <div class="nav-step">
+              <div class="nav-step-num">0${i+1}</div>
+              <div class="nav-step-text"><strong>${n.step}</strong><br>${n.detail}</div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(id) {
+  if (expandedId === id) {
+    expandedId = null;
+  } else {
+    expandedId = id;
+    if (!activeTab[id]) activeTab[id] = 'requests';
+  }
+  renderCards();
+  if (expandedId) {
+    setTimeout(() => {
+      const el = document.getElementById('card-'+id);
+      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    }, 50);
+  }
+}
+
+function setTab(id, tab, e) {
+  e.stopPropagation();
+  activeTab[id] = tab;
+  renderCards();
+}
+
+function filterBy(filter, btn) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  expandedId = null;
+  renderCards();
+}
+
+function filterRisk(risk, btn) {
+  activeRisk = risk;
+  document.querySelectorAll('.risk-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  expandedId = null;
+  renderCards();
+}
+
+function searchPersonas(q) {
+  searchQuery = q;
+  expandedId = null;
+  renderCards();
+}
+
+// init
+renderCards();
+</script>
+</body>
+</html>
